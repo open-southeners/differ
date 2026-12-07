@@ -61,6 +61,26 @@ enum GitIntegration {
         try git("config", "--global", "difftool.prompt", "false")
     }
 
+    // MARK: git mergetool
+
+    /// `mergetool.differ.cmd`: Differ exits 0 only once the merge is saved, so git can trust its exit code.
+    static var mergetoolCommand: String {
+        "\"\(toolURL.path)\" --merge \"$BASE\" \"$LOCAL\" \"$REMOTE\" \"$MERGED\""
+    }
+
+    static var isMergetoolConfigured: Bool {
+        (try? git("config", "--global", "--get", "merge.tool")) == "differ"
+            && (try? git("config", "--global", "--get", "mergetool.differ.cmd")) == mergetoolCommand
+    }
+
+    /// Makes Differ git's default mergetool, in the user's global git config.
+    static func configureMergetool() throws {
+        try git("config", "--global", "merge.tool", "differ")
+        try git("config", "--global", "mergetool.differ.cmd", mergetoolCommand)
+        try git("config", "--global", "mergetool.differ.trustExitCode", "true")
+        try git("config", "--global", "mergetool.prompt", "false")
+    }
+
     @discardableResult
     static func git(_ arguments: String...) throws -> String {
         let process = Process()
@@ -108,6 +128,10 @@ enum GitIntegration {
           echo "Differ couldn't be found." >&2
           exit 128
         fi
+        # Merge: LOCAL REMOTE BASE MERGED. Exits 0 only once the merge is saved in Differ.
+        if [ -n "$4" ]; then
+          exec "$DIFFER" --merge "$3" "$1" "$2" "$4"
+        fi
         if [ -n "$3" ]; then
           exec "$DIFFER" --wait --left-name "$3" --right-name "$3" "$1" "$2"
         fi
@@ -124,7 +148,7 @@ enum GitIntegration {
         "ApplicationName": "Differ",
         "ApplicationIdentifier": "com.unikia.differ",
         "LaunchScript": "differ.sh",
-        "SupportsMergeTool": false,
+        "SupportsMergeTool": true,
         "SupportsDiffChangeset": false,
     ] }
 

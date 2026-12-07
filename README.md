@@ -16,16 +16,17 @@ A Mac-native diff viewer and generator, written in Swift and SwiftUI. It replace
 - **Quick Look for patches**: pressing Space on a `.diff` or `.patch` file in Finder shows it as a coloured diff (side by side when the window is wide enough). Differ also appears in **Open With** for patch files.
 - **Links**: `differ://compare?left=<path>&right=<path>` and `differ://patch?file=<path>` open the quick-compare panel.
 - **Command line**: the `differ` tool inside the app (`Differ.app/Contents/Helpers/differ`; **Settings → Git → Install** links it into your PATH) compares two paths or opens a patch in a window: `differ [--wait] [--left-name NAME] [--right-name NAME] LEFT [RIGHT]`. With `--wait` it returns when the window closes.
-- **Git and Tower**: **Settings → Git → Set Up** makes Differ git's `difftool`, so `git difftool -d main feature` shows two branches (or commits) in the folder comparison. **Add to Tower** lists Differ among Tower's diff tools; choose it in Tower's settings under Integration and use **Perform Directory Diff** to compare whole commits and branches. Merging isn't supported yet.
+- **Merging**: a three-way merge view for conflicts. Changes made on only one side (or the same on both) merge automatically; each conflict shows both sides with **Use ours/theirs**, both in either order, the original, or **Edit…** by hand. **Save** writes the file and closes; **Cancel Merge** leaves it conflicted. Side names come from git (the current branch and the incoming one).
+- **Git and Tower**: **Settings → Git → Set Up** makes Differ git's `difftool` and `mergetool` (`differ --merge BASE LOCAL REMOTE MERGED`, which exits 0 only when the merge is saved). `git difftool -d main feature` shows two branches (or commits) in the folder comparison. **Add to Tower** lists Differ among Tower's diff and merge tools; choose it in Tower's settings under Integration and use **Perform Directory Diff** to compare whole commits and branches.
 - **Links**: `differ://open?left=<path>&right=<path>` opens a comparison window, as the `differ` tool does.
 
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `Package.swift`, `Sources/DifferKit` | The engine, no UI: line diff (Myers via `CollectionDifference`), inline word diff, unified diff parser and writer, text decoding, image loading, pixel and metadata diff, byte-level hex diff, PDF text and page rendering with page matching, folder comparison. |
+| `Package.swift`, `Sources/DifferKit` | The engine, no UI: line diff (Myers via `CollectionDifference`), inline word diff, unified diff parser and writer, three-way merge, text decoding, image loading, pixel and metadata diff, byte-level hex diff, PDF text and page rendering with page matching, folder comparison. |
 | `Tests/DifferKitTests` | Swift Testing suite for the engine. |
-| `App/project.yml`, `App/Differ` | The SwiftUI app (XcodeGen project), grouped by feature: `App`, `Welcome`, `Comparison`, `FolderCompare`, `QuickCompare`, `TextDiff`, `ImageCompare`, `PDFCompare`, `HexDiff`, `Git`, `Finder`, `Shared`. |
+| `App/project.yml`, `App/Differ` | The SwiftUI app (XcodeGen project), grouped by feature: `App`, `Welcome`, `Comparison`, `FolderCompare`, `QuickCompare`, `TextDiff`, `ImageCompare`, `PDFCompare`, `HexDiff`, `Merge`, `Git`, `Finder`, `Shared`. |
 | `App/CompareAction` | The Finder Quick Action extension: sends the selection to the app as a `differ://` link. |
 | `App/DifferTool` | The `differ` command-line tool, embedded in the app's `Contents/Helpers`. |
 | `App/PatchPreview` | The Quick Look preview extension for `.diff` and `.patch` files; reuses the app's text diff views. |

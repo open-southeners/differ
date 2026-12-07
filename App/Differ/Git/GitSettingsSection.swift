@@ -4,6 +4,7 @@ import SwiftUI
 struct GitSettingsSection: View {
     @State private var link: URL?
     @State private var difftool = false
+    @State private var mergetool = false
     @State private var tower = false
     @State private var error: String?
 
@@ -39,6 +40,16 @@ struct GitSettingsSection: View {
                 Text("git difftool")
                 Text("Makes Differ git's diff tool. `git difftool -d main feature` compares two branches folder by folder.")
             }
+            LabeledContent {
+                if mergetool {
+                    Label("Set Up", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                } else {
+                    Button("Set Up") { run { try GitIntegration.configureMergetool() } }
+                }
+            } label: {
+                Text("git mergetool")
+                Text("Resolves merge conflicts in Differ: `git mergetool` opens each conflicted file, and saving marks it resolved.")
+            }
             if GitIntegration.isTowerInstalled {
                 LabeledContent {
                     if tower {
@@ -48,7 +59,7 @@ struct GitSettingsSection: View {
                     }
                 } label: {
                     Text("Tower")
-                    Text("Then choose Differ as the diff tool in Tower's settings, under Integration (restart Tower if it isn't listed). Use “Perform Directory Diff” to compare whole commits and branches.")
+                    Text("Then choose Differ as the diff and merge tool in Tower's settings, under Integration (restart Tower if it isn't listed). Use “Perform Directory Diff” to compare whole commits and branches.")
                 }
             }
             if let error {
@@ -74,6 +85,7 @@ struct GitSettingsSection: View {
         link = GitIntegration.installedLink
         tower = GitIntegration.isTowerConfigured
         difftool = await Task.detached { GitIntegration.isDifftoolConfigured }.value
+        mergetool = await Task.detached { GitIntegration.isMergetoolConfigured }.value
     }
 
     private func copyInstallCommand() {

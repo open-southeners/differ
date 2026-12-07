@@ -80,7 +80,9 @@ enum LaunchRequest: Codable, Hashable, Sendable {
         case let .compare(a, b): await session.compare(a, b)
         case let .patch(url): await session.openPatch(url)
         case let .tool(request):
-            if let right = request.right {
+            if request.isMerge {
+                return // The merge view loads itself.
+            } else if let right = request.right {
                 await session.compare(.file(request.left, name: request.leftName), .file(right, name: request.rightName))
             } else {
                 await session.openPatch(request.left)

@@ -8,11 +8,21 @@ struct ToolRequest: Codable, Hashable, Sendable {
     var right: URL?
     var leftName: String?
     var rightName: String?
+    /// For a merge (`git mergetool`): the common ancestor (may be missing), and the file to write the result to,
+    /// with `left` as ours and `right` as theirs.
+    var base: URL?
+    var merged: URL?
+    /// The merged file as git named it, relative to the repository.
+    var mergedName: String?
     /// Posted back with `ToolRequest.windowClosed` when the window closes, so a waiting tool can exit.
     var waitID: String?
 
     /// Distributed notification posted when a waited-on window closes; its object is the `waitID`.
     static let windowClosed = Notification.Name("com.unikia.differ.windowClosed")
+    /// Posted before `windowClosed` when a merge was saved, so the tool reports it resolved.
+    static let mergeSaved = Notification.Name("com.unikia.differ.mergeSaved")
+
+    var isMerge: Bool { merged != nil }
 
     /// `differ://open?left=/a&right=/b&leftName=…&rightName=…&wait=…`
     init?(url: URL) {
@@ -27,9 +37,17 @@ struct ToolRequest: Codable, Hashable, Sendable {
         leftName = value("leftName")
         rightName = value("rightName")
         waitID = value("wait")
+        // A merge writes to a file, so only the `differ` tool, which knows the shared secret, can ask for one.
+        if value("merged") != nil {
+            guard ToolToken.isValid(value("token")) else { return nil }
+            base = value("base").map { URL(filePath: $0) }
+            merged = value("merged").map { URL(filePath: $0) }
+            mergedName = value("mergedName")
+        }
     }
 
     var title: String {
+        if isMerge { return String(localized: "Merge \(mergedName ?? merged?.lastPathComponent ?? "")") }
         guard let right else { return leftName ?? left.lastPathComponent }
         let a = leftName ?? left.lastPathComponent
         let b = rightName ?? right.lastPathComponent
@@ -38,7 +56,15 @@ struct ToolRequest: Codable, Hashable, Sendable {
 
     /// Git deletes its temporary copies once the tool exits; a window restored after that has nothing to show.
     var filesExist: Bool {
-        [left, right].compactMap(\.self).allSatisfy { FileManager.default.fileExists(atPath: $0.path) }
+        [left, right, merged].compactMap(\.self).allSatisfy { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    /// Tells a waiting `differ --merge` that the merge was saved.
+    func notifyMergeSaved() {
+        guard let waitID else { return }
+        DistributedNotificationCenter.default().postNotificationName(
+            Self.mergeSaved, object: waitID, userInfo: nil, deliverImmediately: true
+        )
     }
 
     /// Tells a waiting `differ --wait` that its window has closed.

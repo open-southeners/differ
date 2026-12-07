@@ -11,22 +11,10 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            switch session.phase {
-            case .setup:
-                WelcomeView(session: session)
-            case .loading:
-                ProgressView("Comparing…")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            case let .ready(comparison):
-                ComparisonView(session: session, comparison: comparison)
-            case let .failed(message):
-                ContentUnavailableView {
-                    Label("Couldn't Compare", systemImage: "exclamationmark.triangle")
-                } description: {
-                    Text(message)
-                } actions: {
-                    Button("Start Over") { session.startOver() }
-                }
+            if case let .tool(toolRequest) = request, toolRequest.isMerge {
+                MergeView(request: toolRequest)
+            } else {
+                comparison
             }
         }
         .frame(minWidth: 760, minHeight: 480)
@@ -45,6 +33,29 @@ struct RootView: View {
         }
         .onDisappear {
             if case let .tool(toolRequest) = request { toolRequest.notifyClosed() }
+        }
+    }
+
+    @ViewBuilder
+    private var comparison: some View {
+        Group {
+            switch session.phase {
+            case .setup:
+                WelcomeView(session: session)
+            case .loading:
+                ProgressView("Comparing…")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case let .ready(comparison):
+                ComparisonView(session: session, comparison: comparison)
+            case let .failed(message):
+                ContentUnavailableView {
+                    Label("Couldn't Compare", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(message)
+                } actions: {
+                    Button("Start Over") { session.startOver() }
+                }
+            }
         }
     }
 
