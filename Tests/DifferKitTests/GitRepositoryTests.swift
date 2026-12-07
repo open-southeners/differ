@@ -69,6 +69,15 @@ struct GitRepositoryTests {
         #expect(result["ignored.log"] == nil)
     }
 
+    @Test func readsBranchNamesThatLookLikeOptions() throws {
+        try git("update-ref", "refs/heads/--output=x", "feature")
+        try write("src/b.txt", "TWO\n")
+        let result = try statuses(.commit("--output=x"), .workingTree)
+        #expect(result["src/b.txt"] == .modified)
+        #expect(try statuses(.commit("--output=x"), .commit("feature")).values.allSatisfy { $0 == .unchanged })
+        #expect(!FileManager.default.fileExists(atPath: root.appending(path: "x").path))
+    }
+
     @Test func comparesStagedWithTheWorkingTree() throws {
         try write("a.txt", "staged\n")
         try git("add", "a.txt")

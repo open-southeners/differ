@@ -41,13 +41,18 @@ struct ComparisonView: View {
                 .toolbar { toolbar }
             }
         }
-        .navigationTitle(comparison.title)
+        // In a repository comparison the revision menus name both sides, so the title only names the repository.
+        .navigationTitle(repository?.name ?? comparison.title)
         // Dropping two files or folders on a comparison replaces it with theirs.
         .dropDestination(for: URL.self) { urls, _ in
             guard urls.count >= 2 else { return false }
             Task { await session.compare(urls[0], urls[1]) }
             return true
         }
+    }
+
+    private var repository: GitRepository? {
+        if case let (.revision(repository, _), .revision)? = comparison.sources { repository } else { nil }
     }
 
     private var options: TextDiffOptions {
@@ -64,6 +69,11 @@ struct ComparisonView: View {
         ToolbarItem(placement: .navigation) {
             Button("New Comparison", systemImage: "chevron.backward") { session.startOver() }
                 .help("Set up a new comparison")
+        }
+        if case let (.revision(repository, old), .revision(_, new))? = comparison.sources {
+            ToolbarItem(placement: .navigation) {
+                RevisionToolbarPickers(session: session, repository: repository, old: old, new: new)
+            }
         }
         if comparison.folders != nil {
             ToolbarItem(placement: .primaryAction) {

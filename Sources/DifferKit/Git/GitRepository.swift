@@ -117,7 +117,7 @@ public struct GitRepository: Sendable, Hashable {
         switch revision {
         case let .commit(name):
             // `mode type hash<TAB>path`; submodules (type commit) are skipped.
-            for record in try run(["ls-tree", "-r", "-z", name]).nulRecords {
+            for record in try run(["ls-tree", "-r", "-z", "--end-of-options", name]).nulRecords {
                 guard let tab = record.firstIndex(of: "\t") else { continue }
                 let meta = record[..<tab].split(separator: " ")
                 guard meta.count == 3, meta[1] == "blob" else { continue }
@@ -152,7 +152,7 @@ public struct GitRepository: Sendable, Hashable {
         case (.workingTree, let other), (let other, .workingTree):
             // `git diff` compares a commit, or with no revision the staged files, against the working tree.
             var arguments = ["diff", "--no-renames", "--name-only", "-z"]
-            if case let .commit(name) = other { arguments.append(name) }
+            if case let .commit(name) = other { arguments += ["--end-of-options", name] }
             return Set(try run(arguments).nulRecords)
         default:
             // Both sides have blob hashes: equal hashes, equal contents.

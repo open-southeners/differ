@@ -12,6 +12,9 @@ struct RevisionMenu: View {
             Text("Working Tree (uncommitted changes)").tag(GitRevision.workingTree)
             Text("Staged").tag(GitRevision.staged)
             Text(refs.currentBranch.map { String(localized: "HEAD (\($0))") } ?? "HEAD").tag(GitRevision.commit("HEAD"))
+            if let other = unlistedSelection {
+                Text(verbatim: other).tag(selection)
+            }
             section("Branches", refs.branches)
             section("Remote Branches", refs.remoteBranches)
             section("Tags", refs.tags)
@@ -21,6 +24,13 @@ struct RevisionMenu: View {
                 }
             }
         }
+    }
+
+    /// A revision chosen elsewhere (such as `git difftool`'s) that none of the lists hold, so the menu can still show it.
+    private var unlistedSelection: String? {
+        guard case let .commit(name) = selection, name != "HEAD" else { return nil }
+        let listed = (refs.branches + refs.remoteBranches + refs.tags + refs.commits).contains { $0.name == name }
+        return listed ? nil : name
     }
 
     @ViewBuilder
