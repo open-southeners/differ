@@ -4,6 +4,8 @@ import Foundation
 enum LaunchRequest: Codable, Hashable, Sendable {
     case compare(URL, URL)
     case patch(URL)
+    /// From the `differ` tool: always a window, never a panel.
+    case tool(ToolRequest)
 
     /// `Differ <left> <right>` compares two paths; `Differ <file.diff>` opens a patch.
     init?(arguments: [String]) {
@@ -32,6 +34,10 @@ enum LaunchRequest: Codable, Hashable, Sendable {
     init?(url: URL) {
         if url.isFileURL {
             self = .patch(url)
+            return
+        }
+        if let request = ToolRequest(url: url) {
+            self = .tool(request)
             return
         }
         guard url.scheme == "differ",
@@ -64,6 +70,7 @@ enum LaunchRequest: Codable, Hashable, Sendable {
         switch self {
         case let .compare(a, b): "\(a.lastPathComponent) ↔ \(b.lastPathComponent)"
         case let .patch(url): url.lastPathComponent
+        case let .tool(request): request.title
         }
     }
 
@@ -72,6 +79,12 @@ enum LaunchRequest: Codable, Hashable, Sendable {
         switch self {
         case let .compare(a, b): await session.compare(a, b)
         case let .patch(url): await session.openPatch(url)
+        case let .tool(request):
+            if let right = request.right {
+                await session.compare(.file(request.left, name: request.leftName), .file(right, name: request.rightName))
+            } else {
+                await session.openPatch(request.left)
+            }
         }
     }
 }

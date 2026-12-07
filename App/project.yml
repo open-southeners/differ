@@ -27,6 +27,14 @@ targets:
       - package: DifferKit
       - target: CompareAction
       - target: PatchPreview
+      # The `differ` command-line tool, in Contents/Helpers (Contents/MacOS would clash with `Differ`
+      # on a case-insensitive disk).
+      - target: DifferTool
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
     info:
       path: Differ/Info.plist
       properties:
@@ -55,6 +63,17 @@ targets:
         ENABLE_APP_SANDBOX: NO
         COMBINE_HIDPI_IMAGES: YES
         SWIFT_EMIT_LOC_STRINGS: YES
+
+  DifferTool:
+    type: tool
+    platform: macOS
+    sources:
+      - path: DifferTool
+    settings:
+      base:
+        PRODUCT_NAME: differ
+        PRODUCT_BUNDLE_IDENTIFIER: com.unikia.differ.tool
+        SKIP_INSTALL: YES
 
   CompareAction:
     type: app-extension

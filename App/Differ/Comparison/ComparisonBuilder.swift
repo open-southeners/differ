@@ -16,7 +16,7 @@ enum ComparisonError: LocalizedError {
 /// Turns two sources, or a patch, into the items of a comparison. Runs off the main actor.
 enum ComparisonBuilder {
     static func build(left: Source, right: Source) throws -> Comparison {
-        let title = "\(left.displayName) ↔ \(right.displayName)"
+        let title = left.displayName == right.displayName ? left.displayName : "\(left.displayName) ↔ \(right.displayName)"
 
         if let a = left.url, let b = right.url {
             let aIsFolder = isDirectory(a)
@@ -33,8 +33,10 @@ enum ComparisonBuilder {
                 let listing = FolderListing(leftName: left.displayName, rightName: right.displayName, entries: entries)
                 return Comparison(title: title, items: items, sources: (left, right), folders: listing)
             }
-            let name = a.lastPathComponent == b.lastPathComponent ? b.lastPathComponent : "\(a.lastPathComponent) → \(b.lastPathComponent)"
-            let item = CompareItem(id: name, title: name, status: .modified, payload: .files(old: a, new: b, oldName: a.lastPathComponent, newName: b.lastPathComponent))
+            let oldName = left.displayName
+            let newName = right.displayName
+            let name = oldName == newName ? newName : "\(oldName) → \(newName)"
+            let item = CompareItem(id: name, title: name, status: .modified, payload: .files(old: a, new: b, oldName: oldName, newName: newName))
             return Comparison(title: title, items: [item], sources: (left, right))
         }
 
@@ -66,7 +68,7 @@ enum ComparisonBuilder {
         switch source {
         case let .text(text):
             return text
-        case let .file(url):
+        case let .file(url, _):
             let data = try Data(contentsOf: url)
             guard let decoded = TextDecoder.decode(data) else { throw ComparisonError.unreadable(url.lastPathComponent) }
             return decoded.text

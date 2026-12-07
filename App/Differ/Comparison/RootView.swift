@@ -35,9 +35,16 @@ struct RootView: View {
             closeIfUnneededAtLaunch()
         }
         .task {
+            if case let .tool(toolRequest) = request, !toolRequest.filesExist {
+                dismiss()
+                return
+            }
             if let request = request ?? launchRequests.take() {
                 await request.perform(in: session)
             }
+        }
+        .onDisappear {
+            if case let .tool(toolRequest) = request { toolRequest.notifyClosed() }
         }
     }
 

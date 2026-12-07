@@ -35,8 +35,12 @@ final class ComparisonSession {
     }
 
     func compare(_ a: URL, _ b: URL) async {
-        left = .file(a)
-        right = .file(b)
+        await compare(.file(a), .file(b))
+    }
+
+    func compare(_ a: Source, _ b: Source) async {
+        left = a
+        right = b
         await compare()
     }
 
