@@ -82,6 +82,8 @@ enum LaunchRequest: Codable, Hashable, Sendable {
         case let .tool(request):
             if request.isMerge {
                 return // The merge view loads itself.
+            } else if let revisions = request.revisions {
+                await session.compare(repository: request.left, revisions.old, revisions.new)
             } else if let right = request.right {
                 await session.compare(.file(request.left, name: request.leftName), .file(right, name: request.rightName))
             } else {

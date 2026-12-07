@@ -44,6 +44,17 @@ final class ComparisonSession {
         await compare()
     }
 
+    /// Compares two revisions of the repository holding `folder`.
+    func compare(repository folder: URL, _ old: GitRevision, _ new: GitRevision) async {
+        phase = .loading
+        do {
+            let repository = try await Task.detached { try GitRepository(containing: folder) }.value
+            await compare(.revision(repository, old), .revision(repository, new))
+        } catch {
+            phase = .failed(error.localizedDescription)
+        }
+    }
+
     func openPatch(_ url: URL) async {
         await run { try ComparisonBuilder.build(patchURL: url) }
     }

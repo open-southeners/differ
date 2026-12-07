@@ -1,3 +1,4 @@
+import DifferKit
 import Foundation
 
 /// A comparison asked for by the `differ` command-line tool, as git and Tower run it. It opens in a window,
@@ -14,6 +15,9 @@ struct ToolRequest: Codable, Hashable, Sendable {
     var merged: URL?
     /// The merged file as git named it, relative to the repository.
     var mergedName: String?
+    /// For a repository comparison (`differ --git`): the revisions to compare, with `left` as the repository.
+    var oldRevision: GitRevision?
+    var newRevision: GitRevision?
     /// Posted back with `ToolRequest.windowClosed` when the window closes, so a waiting tool can exit.
     var waitID: String?
 
@@ -24,12 +28,28 @@ struct ToolRequest: Codable, Hashable, Sendable {
 
     var isMerge: Bool { merged != nil }
 
-    /// `differ://open?left=/a&right=/b&leftName=…&rightName=…&wait=…`
+    /// The revisions of a repository comparison.
+    var revisions: (old: GitRevision, new: GitRevision)? {
+        guard let oldRevision, let newRevision else { return nil }
+        return (oldRevision, newRevision)
+    }
+
+    /// `differ://open?left=/a&right=/b&leftName=…&rightName=…&wait=…`, or
+    /// `differ://open?repo=/r&old=main&new=:worktree&token=…` for two revisions of a repository.
     init?(url: URL) {
         guard url.scheme == "differ", url.host() == "open",
               let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else { return nil }
         func value(_ name: String) -> String? {
             items.first { $0.name == name }?.value.flatMap { $0.isEmpty ? nil : $0 }
+        }
+        // Reading a repository runs git in it, so like a merge only the `differ` tool can ask for one.
+        if let repo = value("repo") {
+            guard ToolToken.isValid(value("token")), let old = value("old"), let new = value("new") else { return nil }
+            left = URL(filePath: repo, directoryHint: .isDirectory)
+            oldRevision = GitRevision(linkValue: old)
+            newRevision = GitRevision(linkValue: new)
+            waitID = value("wait")
+            return
         }
         guard let left = value("left") else { return nil }
         self.left = URL(filePath: left)
@@ -48,6 +68,7 @@ struct ToolRequest: Codable, Hashable, Sendable {
 
     var title: String {
         if isMerge { return String(localized: "Merge \(mergedName ?? merged?.lastPathComponent ?? "")") }
+        if let revisions { return "\(left.lastPathComponent): \(revisions.old.title) ↔ \(revisions.new.title)" }
         guard let right else { return leftName ?? left.lastPathComponent }
         let a = leftName ?? left.lastPathComponent
         let b = rightName ?? right.lastPathComponent

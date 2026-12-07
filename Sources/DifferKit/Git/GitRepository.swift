@@ -172,7 +172,9 @@ public struct GitRepository: Sendable, Hashable {
     static func git(_ arguments: [String], in folder: URL) throws -> GitOutput {
         let process = Process()
         process.executableURL = URL(filePath: "/usr/bin/git")
-        process.arguments = ["-C", folder.path, "-c", "core.quotepath=off"] + arguments
+        // `core.fsmonitor` in a repository's own config names a program that git runs while listing files;
+        // turned off so comparing a repository someone else made can't run anything from it.
+        process.arguments = ["-C", folder.path, "-c", "core.quotepath=off", "-c", "core.fsmonitor=false"] + arguments
         let output = Pipe()
         let errors = Pipe()
         process.standardOutput = output
