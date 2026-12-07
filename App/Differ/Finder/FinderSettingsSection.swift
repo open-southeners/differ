@@ -57,7 +57,7 @@ struct FinderSettingsSection: View {
                 }
             }
         } header: {
-            Text("Finder")
+            Text("Space to Compare")
         }
         .onChange(of: spaceCompare) { _, enabled in
             if enabled {
