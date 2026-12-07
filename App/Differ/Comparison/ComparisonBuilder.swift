@@ -1,0 +1,78 @@
+import DifferKit
+import Foundation
+
+enum ComparisonError: LocalizedError {
+    case unreadable(String)
+    case mismatchedKinds
+
+    var errorDescription: String? {
+        switch self {
+        case let .unreadable(name): String(localized: "Couldn't read “\(name)”.")
+        case .mismatchedKinds: String(localized: "A folder can only be compared with another folder.")
+        }
+    }
+}
+
+/// Turns two sources, or a patch, into the items of a comparison. Runs off the main actor.
+enum ComparisonBuilder {
+    static func build(left: Source, right: Source) throws -> Comparison {
+        let title = "\(left.displayName) ↔ \(right.displayName)"
+
+        if let a = left.url, let b = right.url {
+            let aIsFolder = isDirectory(a)
+            let bIsFolder = isDirectory(b)
+            if aIsFolder != bIsFolder { throw ComparisonError.mismatchedKinds }
+            if aIsFolder {
+                let entries = try FolderComparer.compare(old: a, new: b)
+                let items = entries.map {
+                    CompareItem(
+                        id: $0.relativePath, title: $0.relativePath, status: $0.status,
+                        payload: .files(old: $0.oldURL, new: $0.newURL, oldName: $0.relativePath, newName: $0.relativePath)
+                    )
+                }
+                return Comparison(title: title, items: items, sources: (left, right))
+            }
+            let name = a.lastPathComponent == b.lastPathComponent ? b.lastPathComponent : "\(a.lastPathComponent) → \(b.lastPathComponent)"
+            let item = CompareItem(id: name, title: name, status: .modified, payload: .files(old: a, new: b, oldName: a.lastPathComponent, newName: b.lastPathComponent))
+            return Comparison(title: title, items: [item], sources: (left, right))
+        }
+
+        // At least one side is pasted text: compare as text.
+        let oldText = try text(of: left)
+        let newText = try text(of: right)
+        let item = CompareItem(
+            id: "text", title: title, status: .modified,
+            payload: .texts(old: oldText, new: newText, oldName: left.displayName, newName: right.displayName)
+        )
+        return Comparison(title: title, items: [item], sources: (left, right))
+    }
+
+    static func build(patchText: String, title: String) throws -> Comparison {
+        let patch = try UnifiedDiffParser.parse(patchText)
+        let items = patch.files.enumerated().map { index, file in
+            CompareItem(id: "\(index):\(file.id)", title: file.displayPath, status: file.status, payload: .patch(file))
+        }
+        return Comparison(title: title, items: items, sources: nil)
+    }
+
+    static func build(patchURL: URL) throws -> Comparison {
+        let data = try Data(contentsOf: patchURL)
+        guard let decoded = TextDecoder.decode(data) else { throw ComparisonError.unreadable(patchURL.lastPathComponent) }
+        return try build(patchText: decoded.text, title: patchURL.lastPathComponent)
+    }
+
+    static func text(of source: Source) throws -> String {
+        switch source {
+        case let .text(text):
+            return text
+        case let .file(url):
+            let data = try Data(contentsOf: url)
+            guard let decoded = TextDecoder.decode(data) else { throw ComparisonError.unreadable(url.lastPathComponent) }
+            return decoded.text
+        }
+    }
+
+    static func isDirectory(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+    }
+}

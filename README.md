@@ -1,0 +1,46 @@
+# Differ
+
+A Mac-native diff viewer and generator, written in Swift and SwiftUI. It replaces the Tauri app in `../differ-old`.
+
+## What works today
+
+- **Text diffs** between two files, two folders, or pasted text: unified or side-by-side layout, word-level highlights, ignore whitespace/case, 3/10/whole-file context, line wrapping.
+- **Patches**: open or paste any `git diff` / `diff -u` output (renames, new/deleted files, binary markers, quoted paths).
+- **Export**: save or copy the comparison as a unified diff that `git apply` and `patch` accept.
+- **Images** (PNG, JPEG, HEIC, WebP, AVIF, TIFF, GIF, BMP, ICO, SVG, camera RAW): side by side, swipe, onion skin, and a pixel-difference heatmap with tolerance and changed-area outline. In side-by-side mode, a card on each image (next to the centre divider) lists that image's values for only the properties (EXIF, TIFF, GPS, IPTC, colour profile, PNG text…) that differ.
+- **Binary files**: a summary of both sizes, and a **Compare as Hex** button for side-by-side hex and ASCII dumps of both files. Changed, inserted and removed bytes are highlighted, identical stretches are folded, and inserted or removed bytes are lined up so the rest of the file doesn't show as changed (files up to 64 MB).
+- **Folders**: files matched by relative path, listed as added, deleted or modified in a sidebar.
+- **Space in Finder**: select exactly two files or folders and press Space to compare them side by side in a floating panel instead of Quick Look; any other selection still opens Quick Look. Quick Look extensions only ever receive one file, so Differ watches for Space itself: it needs **Accessibility** and **Automation → Finder** permission (Settings → Finder), and only works while Differ is running (turn on **Open Differ at login** to keep it available).
+- **Finder Quick Action**: select two files or folders, right-click, and choose **Quick Actions → Compare in Differ**. A floating quick-compare panel opens with the older file on the left; Space or Esc closes it, **Open in Differ** moves it to a full window.
+- **Quick Look for patches**: pressing Space on a `.diff` or `.patch` file in Finder shows it as a coloured diff (side by side when the window is wide enough). Differ also appears in **Open With** for patch files.
+- **Links**: `differ://compare?left=<path>&right=<path>` and `differ://patch?file=<path>` open the quick-compare panel.
+- **Command line**: `Differ <left> <right>` compares two paths; `Differ <file.diff>` opens a patch.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `Package.swift`, `Sources/DifferKit` | The engine, no UI: line diff (Myers via `CollectionDifference`), inline word diff, unified diff parser and writer, text decoding, image loading, pixel and metadata diff, byte-level hex diff, folder comparison. |
+| `Tests/DifferKitTests` | Swift Testing suite for the engine. |
+| `App/project.yml`, `App/Differ` | The SwiftUI app (XcodeGen project), grouped by feature: `App`, `Welcome`, `Comparison`, `QuickCompare`, `TextDiff`, `ImageCompare`, `HexDiff`, `Shared`. |
+| `App/CompareAction` | The Finder Quick Action extension: sends the selection to the app as a `differ://` link. |
+| `App/PatchPreview` | The Quick Look preview extension for `.diff` and `.patch` files; reuses the app's text diff views. |
+
+## Building
+
+```bash
+swift test
+```
+
+```bash
+cd App && xcodegen generate && xcodebuild -project Differ.xcodeproj -scheme Differ -configuration Debug -derivedDataPath build build
+```
+
+The app is at `App/build/Build/Products/Debug/Differ.app`. Its extensions are signed with the Apple Development identity of team `6ZKL3ZKFLP` (set in `project.yml`); macOS only loads extensions that are signed. After building somewhere new, open the app once (or run `pluginkit -a` on the `.appex` files) so Finder and Quick Look pick them up. The Xcode project is generated, so it isn't committed: edit `App/project.yml` instead.
+
+Requires macOS 15 or later and Xcode 26+.
+
+## Credits
+
+- **App icon** (`art/icon/`, `App/Differ/Assets.xcassets/AppIcon.appiconset`): generated with OpenAI GPT Image through Codex,
+  then shaped into the macOS icon grid. `differ-icon-alternative.png` (side-by-side panes) is an unused second option.

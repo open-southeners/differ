@@ -1,0 +1,18 @@
+import DifferKit
+import Foundation
+
+/// Keys and defaults for settings kept in `UserDefaults`.
+enum DiffPreferences {
+    static let layoutKey = "diffLayout"
+    static let wrapKey = "wrapLines"
+    static let ignoreWhitespaceKey = "ignoreWhitespace"
+    static let ignoreCaseKey = "ignoreCase"
+    static let contextLinesKey = "contextLines"
+    static let imageThresholdKey = "imageThreshold"
+    static let imageIgnoreNoiseKey = "imageIgnoreNoise"
+    static let showImageMetadataKey = "showImageMetadata"
+    static let finderSpaceCompareKey = "finderSpaceCompare"
+
+    /// Context value meaning "show the whole file".
+    static let wholeFile = 1_000_000
+}

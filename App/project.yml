@@ -1,0 +1,118 @@
+name: Differ
+options:
+  bundleIdPrefix: com.unikia
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: 6ZKL3ZKFLP
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "Apple Development"
+    ENABLE_HARDENED_RUNTIME: YES
+    GENERATE_INFOPLIST_FILE: YES
+packages:
+  DifferKit:
+    path: ..
+targets:
+  Differ:
+    type: application
+    platform: macOS
+    sources:
+      - path: Differ
+    dependencies:
+      - package: DifferKit
+      - target: CompareAction
+      - target: PatchPreview
+    info:
+      path: Differ/Info.plist
+      properties:
+        CFBundleDisplayName: Differ
+        LSApplicationCategoryType: public.app-category.developer-tools
+        NSAppleEventsUsageDescription: Differ reads which files are selected in Finder so pressing Space can compare two of them.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.unikia.differ
+            CFBundleURLSchemes: [differ]
+        # Open .diff/.patch files from Finder's "Open With" without taking over as the default app.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Patch File
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.patch-file]
+    entitlements:
+      path: Differ/Differ.entitlements
+      properties:
+        # Hardened runtime: allows sending Apple Events to Finder.
+        com.apple.security.automation.apple-events: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.unikia.differ
+        PRODUCT_NAME: Differ
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_APP_SANDBOX: NO
+        COMBINE_HIDPI_IMAGES: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+
+  CompareAction:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: CompareAction
+    info:
+      path: CompareAction/Info.plist
+      properties:
+        CFBundleDisplayName: Compare in Differ
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ui-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ActionRequestHandler
+          NSExtensionAttributes:
+            NSExtensionServiceRoleType: NSExtensionServiceRoleTypeViewer
+            NSExtensionServiceAllowsFinderPreviewItem: true
+            NSExtensionServiceAllowsTouchBarItem: true
+            NSExtensionServiceFinderPreviewIconName: NSActionTemplate
+            NSExtensionServiceTouchBarIconName: NSActionTemplate
+            NSExtensionActivationRule: >-
+              SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $attachment,
+              ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.item").@count >= 2).@count >= 1
+    entitlements:
+      path: CompareAction/CompareAction.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-only: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.unikia.differ.CompareAction
+        PRODUCT_NAME: CompareAction
+
+  PatchPreview:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: PatchPreview
+      - path: Differ/Shared
+      - path: Differ/TextDiff
+    dependencies:
+      - package: DifferKit
+      - sdk: Quartz.framework
+    info:
+      path: PatchPreview/Info.plist
+      properties:
+        CFBundleDisplayName: Differ Patch Preview
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.quicklook.preview
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PreviewViewController
+          NSExtensionAttributes:
+            QLSupportedContentTypes: [public.patch-file]
+            QLSupportsSearchableItems: false
+            QLIsDataBasedPreview: false
+    entitlements:
+      path: PatchPreview/PatchPreview.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.unikia.differ.PatchPreview
+        PRODUCT_NAME: PatchPreview
