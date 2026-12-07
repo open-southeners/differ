@@ -20,16 +20,25 @@ struct TextDiffView: View {
                         TextDiffRowView(row: row, digits: rows.numberDigits, wrapLines: wrapLines)
                     }
                 }
-                .frame(minWidth: viewportWidth, alignment: .leading)
+                // Rows fill the view; when lines scroll sideways they're at least as wide as the view, measured,
+                // since the content can then be wider. Measuring only then avoids a resize loop when the view
+                // shrinks (a column appearing beside it).
+                .frame(minWidth: scrollsSideways ? viewportWidth : nil, maxWidth: scrollsSideways ? nil : .infinity, alignment: .leading)
                 .textSelection(.enabled)
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { viewportWidth = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                if scrollsSideways { viewportWidth = width }
+            }
             .background(.background)
         }
     }
 
     /// Long lines scroll sideways only in the unified layout with wrapping off.
     private var scrollAxes: Axis.Set {
-        layout == .unified && !wrapLines ? [.horizontal, .vertical] : .vertical
+        scrollsSideways ? [.horizontal, .vertical] : .vertical
+    }
+
+    private var scrollsSideways: Bool {
+        layout == .unified && !wrapLines
     }
 }
