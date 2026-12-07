@@ -23,14 +23,15 @@ enum ComparisonBuilder {
             let bIsFolder = isDirectory(b)
             if aIsFolder != bIsFolder { throw ComparisonError.mismatchedKinds }
             if aIsFolder {
-                let entries = try FolderComparer.compare(old: a, new: b)
-                let items = entries.map {
+                let entries = try FolderComparer.compare(old: a, new: b, options: FolderCompareOptions(includeUnchanged: true))
+                let items = entries.filter { $0.status != .unchanged }.map {
                     CompareItem(
                         id: $0.relativePath, title: $0.relativePath, status: $0.status,
                         payload: .files(old: $0.oldURL, new: $0.newURL, oldName: $0.relativePath, newName: $0.relativePath)
                     )
                 }
-                return Comparison(title: title, items: items, sources: (left, right))
+                let listing = FolderListing(leftName: left.displayName, rightName: right.displayName, entries: entries)
+                return Comparison(title: title, items: items, sources: (left, right), folders: listing)
             }
             let name = a.lastPathComponent == b.lastPathComponent ? b.lastPathComponent : "\(a.lastPathComponent) → \(b.lastPathComponent)"
             let item = CompareItem(id: name, title: name, status: .modified, payload: .files(old: a, new: b, oldName: a.lastPathComponent, newName: b.lastPathComponent))

@@ -10,6 +10,7 @@ enum DiffPreferences {
     static let contextLinesKey = "contextLines"
     static let imageThresholdKey = "imageThreshold"
     static let imageIgnoreNoiseKey = "imageIgnoreNoise"
+    static let hideUnchangedFilesKey = "hideUnchangedFiles"
     static let showImageMetadataKey = "showImageMetadata"
     static let finderSpaceCompareKey = "finderSpaceCompare"
 

@@ -46,7 +46,13 @@ struct QuickCompareView: View {
         case let .failed(message):
             ContentUnavailableView("Couldn't Compare", systemImage: "exclamationmark.triangle", description: Text(message))
         case let .ready(comparison):
-            if comparison.isSingleItem, let item = comparison.items.first {
+            if let listing = comparison.folders {
+                FolderCompareView(
+                    listing: listing,
+                    options: TextDiffOptions(ignoreWhitespace: ignoreWhitespace, ignoreCase: ignoreCase, contextLines: contextLines),
+                    layout: layout, wrapLines: wrapLines
+                )
+            } else if comparison.isSingleItem, let item = comparison.items.first {
                 detail(for: item)
             } else if comparison.items.isEmpty {
                 ContentUnavailableView("No Differences", systemImage: "checkmark.circle", description: Text("Both sides have the same files and contents."))
@@ -76,6 +82,8 @@ struct QuickCompareView: View {
 
     /// Whether the shown item is text, judged by its file name, so the bar doesn't wait for the file to load.
     private var showsTextItem: Bool {
+        // A folder comparison can show any of its files, so the toggle stays.
+        if case let .ready(comparison) = session.phase, comparison.folders != nil { return true }
         guard let item = shownItem else { return false }
         switch item.payload {
         case .patch, .texts:

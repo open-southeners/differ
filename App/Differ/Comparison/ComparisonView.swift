@@ -13,11 +13,17 @@ struct ComparisonView: View {
     @AppStorage(DiffPreferences.contextLinesKey) private var contextLines = 3
     @State private var columnVisibility = NavigationSplitViewVisibility.all
     @State private var filter = ""
+    @AppStorage(DiffPreferences.hideUnchangedFilesKey) private var hideUnchanged = false
 
     var body: some View {
         Group {
-            if comparison.isSingleItem, let item = comparison.items.first {
+            if let listing = comparison.folders {
+                FolderCompareWindowView(listing: listing, options: options, layout: layout, wrapLines: wrapLines, filter: filter) {
+                    toolbar
+                }
+            } else if comparison.isSingleItem, let item = comparison.items.first {
                 detail(for: item)
+                    .toolbar { toolbar }
             } else {
                 NavigationSplitView(columnVisibility: $columnVisibility) {
                     ComparisonSidebar(items: comparison.items, filter: filter, selection: $session.selection)
@@ -32,10 +38,10 @@ struct ComparisonView: View {
                         ContentUnavailableView("No File Selected", systemImage: "doc.text.magnifyingglass")
                     }
                 }
+                .toolbar { toolbar }
             }
         }
         .navigationTitle(comparison.title)
-        .toolbar { toolbar }
         // Dropping two files or folders on a comparison replaces it with theirs.
         .dropDestination(for: URL.self) { urls, _ in
             guard urls.count >= 2 else { return false }
@@ -59,6 +65,11 @@ struct ComparisonView: View {
             Button("New Comparison", systemImage: "chevron.backward") { session.startOver() }
                 .help("Set up a new comparison")
         }
+        if comparison.folders != nil {
+            ToolbarItem(placement: .primaryAction) {
+                FileFilterField(text: $filter)
+            }
+        }
         ToolbarItemGroup(placement: .primaryAction) {
             Picker("Layout", selection: $layout) {
                 ForEach(DiffLayout.allCases) { layout in
@@ -70,6 +81,9 @@ struct ComparisonView: View {
 
             Menu("Options", systemImage: "line.3.horizontal.decrease.circle") {
                 Toggle("Wrap Lines", isOn: $wrapLines)
+                if comparison.folders != nil {
+                    Toggle("Hide Unchanged Files", isOn: $hideUnchanged)
+                }
                 Divider()
                 Toggle("Ignore Whitespace", isOn: $ignoreWhitespace)
                 Toggle("Ignore Case", isOn: $ignoreCase)
