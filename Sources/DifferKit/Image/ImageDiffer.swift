@@ -4,7 +4,9 @@ import Foundation
 import ImageIO
 
 /// A decoded image plus the facts worth showing next to it.
-public struct LoadedImage: @unchecked Sendable {
+public struct LoadedImage: @unchecked Sendable, Identifiable {
+    /// Unique per load, so views can tell one image from the next.
+    public let id = UUID()
     public var cgImage: CGImage
     public var pixelWidth: Int { cgImage.width }
     public var pixelHeight: Int { cgImage.height }

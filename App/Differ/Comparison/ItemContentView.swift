@@ -22,6 +22,8 @@ struct ItemContentView: View {
             }
         case let .image(old, new):
             ImageCompareView(old: old, new: new)
+        case let .pdf(content):
+            PDFCompareView(content: content, layout: layout, wrapLines: wrapLines)
         case let .binary(oldURL, newURL, oldSize, newSize, identical):
             BinaryCompareView(oldURL: oldURL, newURL: newURL, oldSize: oldSize, newSize: newSize, identical: identical)
         case let .unsupported(message):

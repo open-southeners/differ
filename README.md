@@ -8,6 +8,7 @@ A Mac-native diff viewer and generator, written in Swift and SwiftUI. It replace
 - **Patches**: open or paste any `git diff` / `diff -u` output (renames, new/deleted files, binary markers, quoted paths).
 - **Export**: save or copy the comparison as a unified diff that `git apply` and `patch` accept.
 - **Images** (PNG, JPEG, HEIC, WebP, AVIF, TIFF, GIF, BMP, ICO, SVG, camera RAW): side by side, swipe, onion skin, and a pixel-difference heatmap with tolerance and changed-area outline. In side-by-side mode, a card on each image (next to the centre divider) lists that image's values for only the properties (EXIF, TIFF, GPS, IPTC, colour profile, PNG text…) that differ.
+- **PDFs**: page by page, with every image mode (side by side, swipe, onion skin, difference) on rendered pages, and a page list marking which pages changed, were added or were removed. Pages are matched by their text, so an inserted page doesn't make every later page differ. A **Text** view diffs the extracted text, page by page. Differing document properties (title, author, producer, page count…) appear in the metadata cards. Password-protected PDFs aren't supported.
 - **Binary files**: a summary of both sizes, and a **Compare as Hex** button for side-by-side hex and ASCII dumps of both files. Changed, inserted and removed bytes are highlighted, identical stretches are folded, and inserted or removed bytes are lined up so the rest of the file doesn't show as changed (files up to 64 MB).
 - **Folders**: four columns: each folder's files on the outside, the chosen pair's contents in the middle. Picking a file on the left pairs it with the same path on the right; any right-hand file can be picked to compare against instead.
 - **Space in Finder**: select exactly two files or folders and press Space to compare them side by side in a floating panel instead of Quick Look; any other selection still opens Quick Look. Quick Look extensions only ever receive one file, so Differ watches for Space itself: it needs **Accessibility** and **Automation → Finder** permission (Settings → Finder), and only works while Differ is running (turn on **Open Differ at login** to keep it available).
@@ -22,9 +23,9 @@ A Mac-native diff viewer and generator, written in Swift and SwiftUI. It replace
 
 | Path | What |
 | --- | --- |
-| `Package.swift`, `Sources/DifferKit` | The engine, no UI: line diff (Myers via `CollectionDifference`), inline word diff, unified diff parser and writer, text decoding, image loading, pixel and metadata diff, byte-level hex diff, folder comparison. |
+| `Package.swift`, `Sources/DifferKit` | The engine, no UI: line diff (Myers via `CollectionDifference`), inline word diff, unified diff parser and writer, text decoding, image loading, pixel and metadata diff, byte-level hex diff, PDF text and page rendering with page matching, folder comparison. |
 | `Tests/DifferKitTests` | Swift Testing suite for the engine. |
-| `App/project.yml`, `App/Differ` | The SwiftUI app (XcodeGen project), grouped by feature: `App`, `Welcome`, `Comparison`, `FolderCompare`, `QuickCompare`, `TextDiff`, `ImageCompare`, `HexDiff`, `Git`, `Finder`, `Shared`. |
+| `App/project.yml`, `App/Differ` | The SwiftUI app (XcodeGen project), grouped by feature: `App`, `Welcome`, `Comparison`, `FolderCompare`, `QuickCompare`, `TextDiff`, `ImageCompare`, `PDFCompare`, `HexDiff`, `Git`, `Finder`, `Shared`. |
 | `App/CompareAction` | The Finder Quick Action extension: sends the selection to the app as a `differ://` link. |
 | `App/DifferTool` | The `differ` command-line tool, embedded in the app's `Contents/Helpers`. |
 | `App/PatchPreview` | The Quick Look preview extension for `.diff` and `.patch` files; reuses the app's text diff views. |

@@ -28,7 +28,9 @@ enum DetailLoader {
                 let new = try newData.map { try ImageLoader.load(data: $0, name: newURL?.lastPathComponent ?? "") }
                 return .image(old: old, new: new)
             case .pdf:
-                return .unsupported(String(localized: "PDF comparison isn't available yet."))
+                let old = try oldData.map { try PDFFile.load(data: $0, name: oldURL?.lastPathComponent ?? "") }
+                let new = try newData.map { try PDFFile.load(data: $0, name: newURL?.lastPathComponent ?? "") }
+                return .pdf(PDFContent(old: old, new: new, oldName: oldName, newName: newName, options: options))
             case .binary:
                 return .binary(old: oldURL, new: newURL, oldSize: oldData?.count, newSize: newData?.count, identical: oldData == newData)
             case .text:

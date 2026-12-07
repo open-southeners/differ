@@ -76,7 +76,7 @@ final class ComparisonSession {
                 switch try? DetailLoader.load(item, options: options) {
                 case let .text(file, _):
                     return file.hunks.isEmpty && file.status != .added && file.status != .deleted ? nil : file
-                case .image, .binary, .unsupported:
+                case .image, .pdf, .binary, .unsupported:
                     return Self.binaryFileDiff(for: item)
                 case nil:
                     return nil
