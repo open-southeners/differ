@@ -53,7 +53,7 @@ public enum FolderComparer {
 
     static func files(in root: URL, options: FolderCompareOptions) throws -> [String: URL] {
         let root = root.standardizedFileURL.resolvingSymlinksInPath()
-        let keys: [URLResourceKey] = [.isRegularFileKey, .isDirectoryKey, .isHiddenKey]
+        let keys: [URLResourceKey] = [.isRegularFileKey, .isSymbolicLinkKey, .isDirectoryKey, .isHiddenKey]
         guard let enumerator = FileManager.default.enumerator(
             at: root, includingPropertiesForKeys: keys,
             options: options.includeHidden ? [] : [.skipsHiddenFiles]
@@ -67,8 +67,14 @@ public enum FolderComparer {
                 continue
             }
             let values = try url.resourceValues(forKeys: Set(keys))
-            guard values.isRegularFile == true else { continue }
-            let path = url.standardizedFileURL.resolvingSymlinksInPath().path
+            // A link to a file counts as that file: `git difftool --dir-diff` links working-tree files into its
+            // temporary folder. Links to folders aren't followed.
+            let isFile = values.isRegularFile == true
+                || (values.isSymbolicLink == true
+                    && (try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true)
+            guard isFile else { continue }
+            // Resolve only the folder part, so the relative path is the link's own, not its target's.
+            let path = url.deletingLastPathComponent().resolvingSymlinksInPath().appending(path: url.lastPathComponent).path
             guard path.hasPrefix(base) else { continue }
             result[String(path.dropFirst(base.count))] = url
         }
