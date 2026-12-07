@@ -29,7 +29,7 @@ struct SettingsView: View {
             FinderSettingsSection()
             Section("Images") {
                 LabeledContent("Difference threshold") {
-                    ThresholdSlider(threshold: $imageThreshold)
+                    ThresholdSlider(threshold: $imageThreshold, showsTitle: false)
                 }
                 Toggle("Ignore compression noise", isOn: $ignoreImageNoise)
             }
