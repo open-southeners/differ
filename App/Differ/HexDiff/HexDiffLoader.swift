@@ -20,6 +20,7 @@ enum HexDiffLoader {
 
     private static func read(_ url: URL?) throws -> Data {
         guard let url else { return Data() }
+        try LazyFiles.shared.materialize(url)
         let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
         if size > HexDiffer.maxFileSize { throw HexDiffError.tooLarge(url.lastPathComponent) }
         return try Data(contentsOf: url, options: .mappedIfSafe)

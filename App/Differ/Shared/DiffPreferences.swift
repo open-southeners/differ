@@ -12,6 +12,8 @@ enum DiffPreferences {
     static let imageIgnoreNoiseKey = "imageIgnoreNoise"
     static let hideUnchangedFilesKey = "hideUnchangedFiles"
     static let showImageMetadataKey = "showImageMetadata"
+    /// The repository the Compare Revisions sheet opened last.
+    static let lastRepositoryKey = "lastRepository"
     static let finderSpaceCompareKey = "finderSpaceCompare"
 
     /// Context value meaning "show the whole file".

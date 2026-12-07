@@ -17,6 +17,9 @@ enum DetailLoader {
             return .text(file, DiffRows(file))
 
         case let .files(oldURL, newURL, oldName, newName):
+            // Files from a git revision are written out on first read.
+            try oldURL.map(LazyFiles.shared.materialize)
+            try newURL.map(LazyFiles.shared.materialize)
             let oldData = try oldURL.map { try Data(contentsOf: $0) }
             let newData = try newURL.map { try Data(contentsOf: $0) }
             let path = (newURL ?? oldURL)?.lastPathComponent ?? ""

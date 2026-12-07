@@ -6,6 +6,7 @@ struct WelcomeView: View {
     @Bindable var session: ComparisonSession
 
     @State private var isImportingPatch = false
+    @State private var isPickingRevisions = false
 
     var body: some View {
         VStack(spacing: 16) {
@@ -23,6 +24,7 @@ struct WelcomeView: View {
             HStack {
                 Button("Open Patch…", systemImage: "doc.text") { isImportingPatch = true }
                 Button("Paste Patch", systemImage: "doc.on.clipboard") { pastePatch() }
+                Button("Compare Revisions…", systemImage: "arrow.triangle.branch") { isPickingRevisions = true }
                 Spacer()
                 Button("Compare") {
                     Task { await session.compare() }
@@ -46,6 +48,11 @@ struct WelcomeView: View {
                 return true
             }
             return false
+        }
+        .sheet(isPresented: $isPickingRevisions) {
+            RevisionPickerSheet { repository, old, new in
+                Task { await session.compare(.revision(repository, old), .revision(repository, new)) }
+            }
         }
         .fileImporter(isPresented: $isImportingPatch, allowedContentTypes: [.diff, .plainText, .item]) { result in
             if case let .success(url) = result {

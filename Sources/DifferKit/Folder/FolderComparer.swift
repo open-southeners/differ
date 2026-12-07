@@ -7,6 +7,13 @@ public struct FolderEntry: Sendable, Hashable, Identifiable {
     public var oldURL: URL?
     public var newURL: URL?
     public var status: FileStatus
+
+    public init(relativePath: String, oldURL: URL?, newURL: URL?, status: FileStatus) {
+        self.relativePath = relativePath
+        self.oldURL = oldURL
+        self.newURL = newURL
+        self.status = status
+    }
 }
 
 public struct FolderCompareOptions: Sendable, Hashable {

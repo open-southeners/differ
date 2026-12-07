@@ -48,7 +48,20 @@ struct SourceWell: View {
 
     private var fileWell: some View {
         VStack(spacing: 10) {
-            if let url = source?.url {
+            if case let .revision(repository, revision) = source {
+                Image(systemName: "arrow.triangle.branch")
+                    .font(.system(size: 40, weight: .light))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Text(revision.title)
+                    .font(.title3.weight(.medium))
+                    .lineLimit(1)
+                Text(repository.root.path(percentEncoded: false))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .truncationMode(.head)
+            } else if let url = source?.url {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
                     .resizable()
                     .frame(width: 64, height: 64)
