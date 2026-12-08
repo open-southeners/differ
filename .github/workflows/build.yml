@@ -1,0 +1,233 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+  pull_request:
+    paths-ignore:
+      - "**.md"
+  # Run by hand with the current MARKETING_VERSION to check signing and notarization
+  # without publishing a release; the signed zip is kept as the run's artifact.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build as a release (signed and notarized); blank for a plain build
+        type: string
+        required: false
+        default: ""
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: false
+        default: ""
+    secrets:
+      APPLE_CERTIFICATE:
+        required: false
+      APPLE_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_ID:
+        required: false
+      APPLE_PASSWORD:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+    outputs:
+      artifact-name:
+        value: ${{ jobs.build.outputs.artifact-name }}
+
+concurrency:
+  group: build-${{ github.ref }}-${{ inputs.version }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: macos-26
+    timeout-minutes: 45
+
+    env:
+      # A fixed, cacheable build location; no index store, which nothing in CI reads.
+      # Builds are ad-hoc signed: release builds are signed with Developer ID afterwards.
+      XCODEBUILD_FLAGS: >-
+        -project App/Differ.xcodeproj
+        -scheme Differ
+        -derivedDataPath App/build/DerivedData
+        COMPILER_INDEX_STORE_ENABLE=NO
+        CODE_SIGN_IDENTITY=-
+        DEVELOPMENT_TEAM=
+
+    outputs:
+      artifact-name: ${{ steps.package.outputs.artifact-name }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # App/project.yml's MARKETING_VERSION is the single source of the app's version.
+      # A release tag must match it (ignoring any prerelease suffix such as -beta.1).
+      - name: Check app version
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          APP_VERSION="$(sed -nE 's/^ *MARKETING_VERSION: *"?([^"]+)"?$/\1/p' App/project.yml | head -1)"
+          if [[ -z "${APP_VERSION}" ]]; then
+            echo "::error::MARKETING_VERSION not found in App/project.yml"
+            exit 1
+          fi
+          echo "App version: ${APP_VERSION}"
+          if [[ -n "${VERSION}" && "${VERSION%%-*}" != "${APP_VERSION}" ]]; then
+            echo "::error::Tag ${VERSION} does not match MARKETING_VERSION ${APP_VERSION} in App/project.yml. Bump App/project.yml before tagging."
+            exit 1
+          fi
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with:
+          xcode-version: '26'
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: App
+        run: xcodegen generate
+
+      # The engine's tests (SwiftPM) and the app's build output live at fixed paths, so a
+      # cached copy is valid on the next run. The key changes with Xcode; within one, the
+      # newest cache from main is restored and every main build saves a fresh one.
+      - name: Compute cache key
+        id: cache-key
+        shell: bash
+        run: |
+          set -euo pipefail
+          XCODE="$(xcodebuild -version | tr '\n' ' ' | shasum | cut -c1-12)"
+          echo "prefix=xcode-${RUNNER_OS}-${RUNNER_ARCH}-${XCODE}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore build cache
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            .build
+            App/build/DerivedData
+          key: ${{ steps.cache-key.outputs.prefix }}-${{ github.sha }}
+          restore-keys: |
+            ${{ steps.cache-key.outputs.prefix }}-
+
+      - name: Test
+        run: swift test
+
+      # A Release build of the app, its extensions and the `differ` tool, for both Apple
+      # silicon and Intel.
+      - name: Build Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            ${XCODEBUILD_FLAGS} \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            build
+          # Sign and zip a copy, so the cached build folder is left as Xcode made it.
+          rm -rf build/Differ.app
+          mkdir -p build
+          ditto App/build/DerivedData/Build/Products/Release/Differ.app build/Differ.app
+
+      - name: Save build cache
+        if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            .build
+            App/build/DerivedData
+          key: ${{ steps.cache-key.outputs.prefix }}-${{ github.sha }}
+
+      # Release builds are signed with Developer ID, notarized and stapled, so Gatekeeper
+      # opens them without a warning. Branch and pull request builds stay ad-hoc signed.
+      - name: Import signing certificate
+        if: inputs.version != ''
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            [[ -n "${!name}" ]] || missing+=("${name}")
+          done
+          if (( ${#missing[@]} )); then
+            echo "::error::Release builds sign and notarize, and these secrets are missing: ${missing[*]}"
+            exit 1
+          fi
+          KEYCHAIN="${RUNNER_TEMP}/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          security create-keychain -p "${KEYCHAIN_PASSWORD}" "${KEYCHAIN}"
+          security set-keychain-settings -lut 21600 "${KEYCHAIN}"
+          security unlock-keychain -p "${KEYCHAIN_PASSWORD}" "${KEYCHAIN}"
+          echo "${APPLE_CERTIFICATE}" | base64 --decode > "${RUNNER_TEMP}/developer-id.p12"
+          security import "${RUNNER_TEMP}/developer-id.p12" -k "${KEYCHAIN}" -P "${APPLE_CERTIFICATE_PASSWORD}" -T /usr/bin/codesign
+          rm -f "${RUNNER_TEMP}/developer-id.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "${KEYCHAIN_PASSWORD}" "${KEYCHAIN}" > /dev/null
+          security list-keychains -d user -s "${KEYCHAIN}" $(security list-keychains -d user | tr -d '"')
+          echo "SIGN_KEYCHAIN=${KEYCHAIN}" >> "$GITHUB_ENV"
+
+      - name: Package .app into zip
+        id: package
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          APP_PATH="build/Differ.app"
+          if [ ! -d "${APP_PATH}" ]; then
+            echo "::error::Built app not found at ${APP_PATH}"
+            exit 1
+          fi
+          ZIP_NAME="Differ${VERSION:+-${VERSION}}.zip"
+          if [[ -n "${VERSION}" ]]; then
+            scripts/sign-and-notarize.sh "${APP_PATH}" "${ZIP_NAME}"
+          else
+            ditto -c -k --keepParent "${APP_PATH}" "${ZIP_NAME}"
+          fi
+          echo "zip-name=${ZIP_NAME}" >> "$GITHUB_OUTPUT"
+          echo "artifact-name=Differ-app${VERSION:+-${VERSION}}" >> "$GITHUB_OUTPUT"
+
+      - name: Remove signing keychain
+        if: always() && inputs.version != ''
+        shell: bash
+        run: |
+          rm -f "${RUNNER_TEMP}/developer-id.p12"
+          if [[ -n "${SIGN_KEYCHAIN:-}" ]]; then
+            security delete-keychain "${SIGN_KEYCHAIN}" || true
+          fi
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.package.outputs.artifact-name }}
+          path: ${{ steps.package.outputs.zip-name }}
+          if-no-files-found: error
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-logs
+          path: App/build/DerivedData/Logs
+          if-no-files-found: ignore
+          retention-days: 7

@@ -5,3 +5,16 @@ DerivedData/
 *.xcodeproj/
 xcuserdata/
 .swiftpm/
+
+# Signing material and release output (scripts/sign-and-notarize.sh, the Release workflow)
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+Differ*.zip
+release-notes.md
+
+# Local settings
+.env*
+.claude/settings.local.json
+CLAUDE.local.md
