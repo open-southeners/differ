@@ -1,6 +1,6 @@
 # Differ
 
-A Mac-native diff viewer and generator, written in Swift and SwiftUI. It replaces the Tauri app in `../differ-old`.
+A Mac-native diff viewer and generator, written in Swift and SwiftUI.
 
 ## What works today
 
@@ -50,3 +50,7 @@ Requires macOS 15 or later and Xcode 26+.
 
 - **App icon** (`art/icon/`, `App/Differ/Assets.xcassets/AppIcon.appiconset`): generated with OpenAI GPT Image through Codex,
   then shaped into the macOS icon grid. `differ-icon-alternative.png` (side-by-side panes) is an unused second option.
+
+## Licence
+
+[MIT](LICENSE)
