@@ -8,6 +8,17 @@
   A Mac-native diff viewer and generator, written in Swift and SwiftUI.
 </p>
 
+<p align="center">
+  <img src="docs/images/repository.png" width="760" alt="Repository mode: two commits picked in the toolbar, each side's files in the outer columns, and a side-by-side diff of the selected file with word-level highlights">
+</p>
+
+<table align="center">
+  <tr>
+    <td><img src="docs/images/image-swipe.png" width="375" alt="Image comparison in swipe mode: the generated icon on the left and the finished icon on the right, with each image's size and format and the share of pixels that changed"></td>
+    <td><img src="docs/images/merge.png" width="375" alt="The three-way merge view: changes from each branch merged automatically and one conflict with both sides, Use main, Use feature/high-contrast and Edit… buttons"></td>
+  </tr>
+</table>
+
 Compare files, folders, images, PDFs and git revisions, resolve merge conflicts, and read patches, from the app, Finder or the command line.
 
 Differ compares everything on your Mac and never uploads anything. It reads git repositories with the system's `git` (`/usr/bin/git`, from Xcode or its command line tools) and can become git's `difftool` and `mergetool`, and Tower's.
