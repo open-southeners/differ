@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="art/icon/differ-icon-1024.png" width="128" height="128" alt="Differ app icon">
+  <img src="art/icon/differ-icon.png" width="128" height="128" alt="Differ app icon">
 </p>
 
 <h1 align="center">Differ</h1>
@@ -158,4 +158,4 @@ Bug reports, feature requests and pull requests are welcome on [GitHub Issues](h
 
 Differ is released under the [MIT License](LICENSE).
 
-The app icon (`art/icon/`) was generated with OpenAI GPT Image through Codex, then shaped into the macOS icon grid. `differ-icon-alternative.png` (side-by-side panes) is an unused second option.
+The app icon's glyph (`art/icon/differ-glyph-source.png`) was generated with OpenAI GPT Image through Codex and composed in Apple's Icon Composer (`App/Differ/AppIcon.icon`).
