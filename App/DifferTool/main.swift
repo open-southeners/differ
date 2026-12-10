@@ -219,7 +219,11 @@ if let waitID {
     ) { _ in MainActor.assumeIsolated { mergeSaved = true } }
     DistributedNotificationCenter.default().addObserver(
         forName: Notification.Name("com.unikia.differ.windowClosed"), object: waitID, queue: .main
-    ) { _ in MainActor.assumeIsolated { finish() } }
+    ) { _ in
+        // A closure that only calls `finish()` would return `Never`, not the `Void` the
+        // observer wants, and Xcode 26's compiler can't settle `assumeIsolated`'s type.
+        MainActor.assumeIsolated { () -> Void in finish() }
+    }
 }
 
 let configuration = NSWorkspace.OpenConfiguration()
@@ -230,7 +234,7 @@ NSWorkspace.shared.open([link], withApplicationAt: app, configuration: configura
     // Stop waiting if Differ quits with the window still open.
     DispatchQueue.main.async {
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
-            if running?.isTerminated ?? true { MainActor.assumeIsolated { finish() } }
+            if running?.isTerminated ?? true { MainActor.assumeIsolated { () -> Void in finish() } }
         }
     }
 }
