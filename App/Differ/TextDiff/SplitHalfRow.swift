@@ -1,4 +1,5 @@
 import DifferKit
+import DifferSyntax
 import SwiftUI
 
 /// One side of a side-by-side row; blank when the other side has a line this one lacks.
@@ -6,6 +7,7 @@ struct SplitHalfRow: View {
     enum Side { case left, right }
 
     let line: DiffLine?
+    let spans: [SyntaxSpan]
     let side: Side
     let digits: Int
     let wrapLines: Bool
@@ -14,7 +16,7 @@ struct SplitHalfRow: View {
         HStack(alignment: .top, spacing: 0) {
             LineNumberGutter(number: number, digits: digits, background: gutterColor)
             if let line {
-                DiffLineText(line: line, wrapLines: true)
+                DiffLineText(line: line, spans: spans, wrapLines: true)
                     .lineLimit(wrapLines ? nil : 1)
                     .padding(.horizontal, 8)
             } else {

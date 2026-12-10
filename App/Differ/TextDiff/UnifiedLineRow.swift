@@ -1,9 +1,11 @@
 import DifferKit
+import DifferSyntax
 import SwiftUI
 
 /// One line in the unified layout: both line numbers, a +/− marker and the text.
 struct UnifiedLineRow: View {
     let line: DiffLine
+    let spans: [SyntaxSpan]
     let digits: Int
     let wrapLines: Bool
 
@@ -16,7 +18,7 @@ struct UnifiedLineRow: View {
                 .foregroundStyle(markerColor)
                 .frame(width: 18)
                 .accessibilityHidden(true)
-            DiffLineText(line: line, wrapLines: wrapLines)
+            DiffLineText(line: line, spans: spans, wrapLines: wrapLines)
                 .padding(.trailing, 12)
         }
         .padding(.vertical, 0.5)

@@ -1,10 +1,14 @@
 import DifferKit
+import DifferSyntax
 import SwiftUI
 
-/// A line's text with its changed words highlighted.
+/// A line's text, coloured by its syntax, with its changed words highlighted.
 struct DiffLineText: View {
     let line: DiffLine
+    var spans: [SyntaxSpan] = []
     let wrapLines: Bool
+
+    @Environment(\.syntaxHighlighting) private var syntaxHighlighting
 
     var body: some View {
         Text(attributed)
@@ -15,17 +19,37 @@ struct DiffLineText: View {
     }
 
     private var attributed: AttributedString {
-        // Tabs as four spaces keep columns stable in a proportional-free layout.
-        let shown = line.text.replacingOccurrences(of: "\t", with: "    ")
-        var string = AttributedString(shown.isEmpty ? " " : shown)
-        guard !line.inlineChanges.isEmpty, shown.count == line.text.count else { return string }
-        let highlight = line.kind == .added ? DiffColors.addedHighlight : DiffColors.removedHighlight
-        let characters = string.characters
-        for range in line.inlineChanges where range.upperBound <= characters.count {
-            let start = characters.index(characters.startIndex, offsetBy: range.lowerBound)
-            let end = characters.index(characters.startIndex, offsetBy: range.upperBound)
-            string[start ..< end].backgroundColor = highlight
+        DiffLineText.attributed(
+            line.text,
+            spans: syntaxHighlighting ? spans : [],
+            changes: line.inlineChanges,
+            changeColor: line.kind == .added ? DiffColors.addedHighlight : DiffColors.removedHighlight
+        )
+    }
+
+    /// The text with syntax colours and changed-word backgrounds, ranges in `Character` offsets;
+    /// tabs become four spaces afterwards, so the offsets still match the original text.
+    static func attributed(_ text: String, spans: [SyntaxSpan], changes: [Range<Int>] = [], changeColor: Color = .clear) -> AttributedString {
+        guard !text.isEmpty else { return AttributedString(" ") }
+        var string = AttributedString(text)
+        let indices = Array(string.characters.indices)
+        func range(_ offsets: Range<Int>) -> Range<AttributedString.Index>? {
+            guard offsets.lowerBound < offsets.upperBound, offsets.upperBound <= indices.count else { return nil }
+            let end = offsets.upperBound == indices.count ? string.endIndex : indices[offsets.upperBound]
+            return indices[offsets.lowerBound] ..< end
         }
-        return string
+        for span in spans {
+            if let range = range(span.range) { string[range].foregroundColor = SyntaxColors.color(for: span.kind) }
+        }
+        for change in changes {
+            if let range = range(change) { string[range].backgroundColor = changeColor }
+        }
+        guard text.contains("\t") else { return string }
+        var expanded = AttributedString()
+        for run in string.runs {
+            let piece = String(string[run.range].characters).replacingOccurrences(of: "\t", with: "    ")
+            expanded.append(AttributedString(piece, attributes: run.attributes))
+        }
+        return expanded
     }
 }

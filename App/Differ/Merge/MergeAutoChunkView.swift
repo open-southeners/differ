@@ -1,9 +1,11 @@
 import DifferKit
+import DifferSyntax
 import SwiftUI
 
 /// A change made on one side (or the same on both), already merged.
 struct MergeAutoChunkView: View {
     let chunk: MergeChunk
+    let spans: [[SyntaxSpan]]
     let oursName: String
     let theirsName: String
 
@@ -16,7 +18,7 @@ struct MergeAutoChunkView: View {
                     .foregroundStyle(tint)
                     .padding(.horizontal, 10)
                     .padding(.top, 3)
-                MergeLinesView(lines: chunk.automaticResult ?? [], tint: tint, emptyText: String(localized: "Lines removed"))
+                MergeLinesView(lines: chunk.automaticResult ?? [], spans: spans, tint: tint, emptyText: String(localized: "Lines removed"))
             }
         }
     }

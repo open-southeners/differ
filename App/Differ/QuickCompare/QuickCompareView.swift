@@ -13,6 +13,7 @@ struct QuickCompareView: View {
     /// The panel always opens side by side; switching layout here doesn't change the app's setting.
     @State private var layout = DiffLayout.split
     @AppStorage(DiffPreferences.wrapKey) private var wrapLines = true
+    @AppStorage(DiffPreferences.syntaxHighlightingKey) private var syntaxHighlighting = true
     @AppStorage(DiffPreferences.ignoreWhitespaceKey) private var ignoreWhitespace = false
     @AppStorage(DiffPreferences.ignoreCaseKey) private var ignoreCase = false
     @AppStorage(DiffPreferences.contextLinesKey) private var contextLines = 3
@@ -34,6 +35,7 @@ struct QuickCompareView: View {
         .frame(minWidth: 600, minHeight: 360)
         // The bar takes the place of the panel's transparent title bar.
         .ignoresSafeArea(edges: .top)
+        .environment(\.syntaxHighlighting, syntaxHighlighting)
         .task { await request.perform(in: session) }
     }
 

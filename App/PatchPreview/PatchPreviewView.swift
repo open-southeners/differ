@@ -4,6 +4,8 @@ import SwiftUI
 /// Every file of a patch, one after another, side by side when there's room.
 struct PatchPreviewView: View {
     let patch: Patch?
+    /// Each file's rows, in the patch's order.
+    let rows: [DiffRows]
     let rawText: String
 
     @State private var width: CGFloat = 0
@@ -15,7 +17,7 @@ struct PatchPreviewView: View {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         PatchPreviewSummary(patch: patch)
                         ForEach(patch.files.indices, id: \.self) { index in
-                            PatchFileSection(file: patch.files[index], layout: width > 900 ? .split : .unified)
+                            PatchFileSection(file: patch.files[index], rows: rows[index], layout: width > 900 ? .split : .unified)
                         }
                     }
                 }

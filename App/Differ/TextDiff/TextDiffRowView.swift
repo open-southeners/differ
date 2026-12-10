@@ -11,13 +11,13 @@ struct TextDiffRowView: View {
         switch row.content {
         case let .hunk(header):
             HunkHeaderRow(header: header)
-        case let .line(line):
-            UnifiedLineRow(line: line, digits: digits, wrapLines: wrapLines)
-        case let .pair(pair):
+        case let .line(line, spans):
+            UnifiedLineRow(line: line, spans: spans, digits: digits, wrapLines: wrapLines)
+        case let .pair(pair, left, right):
             HStack(alignment: .top, spacing: 0) {
-                SplitHalfRow(line: pair.left, side: .left, digits: digits, wrapLines: wrapLines)
+                SplitHalfRow(line: pair.left, spans: left, side: .left, digits: digits, wrapLines: wrapLines)
                 Divider()
-                SplitHalfRow(line: pair.right, side: .right, digits: digits, wrapLines: wrapLines)
+                SplitHalfRow(line: pair.right, spans: right, side: .right, digits: digits, wrapLines: wrapLines)
             }
         }
     }

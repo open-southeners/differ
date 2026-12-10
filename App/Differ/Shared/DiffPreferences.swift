@@ -5,6 +5,7 @@ import Foundation
 enum DiffPreferences {
     static let layoutKey = "diffLayout"
     static let wrapKey = "wrapLines"
+    static let syntaxHighlightingKey = "syntaxHighlighting"
     static let ignoreWhitespaceKey = "ignoreWhitespace"
     static let ignoreCaseKey = "ignoreCase"
     static let contextLinesKey = "contextLines"

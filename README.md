@@ -36,6 +36,7 @@ Requires macOS 15 or later.
 ### Text
 - Two files, two folders' files, or pasted text, in a **unified** or **side-by-side** layout
 - Word-level highlights inside changed lines
+- **Syntax highlighting** with tree-sitter, in diffs, merges and the Quick Look preview, for Swift, C, C++, C#, Go, Rust, Java, Kotlin, JavaScript, TypeScript (and JSX/TSX), Python, Ruby, PHP, Lua, Bash, HTML, CSS, JSON, YAML and TOML. Turn it off under **Options** or in Settings → Comparison
 - Ignore whitespace or case; 3 lines, 10 lines or the whole file as context; line wrapping
 
 ### Patches
@@ -142,6 +143,7 @@ Finder / differ tool / links → Differ app → ComparisonSession → DifferKit 
   - **`HexDiffer`** — byte-level diff that aligns insertions and removals, with identical stretches folded.
   - **`FolderComparer`** — pairs two folders' files by path and sorts out which differ.
   - **`GitRepository`** — lists refs and recent commits and compares two `GitRevision`s. Files from commits are read lazily (`LazyFiles`); paths from git are checked so none can leave their folder, and revisions are passed after `--end-of-options`.
+- **DifferSyntax** — syntax highlighting with [tree-sitter](https://tree-sitter.github.io) through SwiftTreeSitter: `SyntaxLanguage` picks a grammar from the file name, `SyntaxHighlighter` runs the grammar's highlight query, and `DiffSyntax` / `MergeSyntax` map the colours onto diff and merge lines (each side parsed whole when the files are at hand, hunk by hunk for a patch). Both packages ship as one `DifferEngine` framework that the app and the Quick Look extension share.
 - **Differ app** — SwiftUI, grouped by feature (start screen, comparison, folders, quick compare, text, images, PDFs, hex, merge, git, Finder).
   - **`ComparisonSession`** — one window's comparison: its two sources (paths, pasted text, a patch or two revisions) and the items to show.
   - **`LaunchRequest`** / **`ToolRequest`** — turn `differ://` links, the Finder extension and the `differ` tool's requests into windows. Links that open a merge or run git carry a `ToolToken`, so only the installed tool can start them.
@@ -157,5 +159,7 @@ Bug reports, feature requests and pull requests are welcome on [GitHub Issues](h
 ## License
 
 Differ is released under the [MIT License](LICENSE).
+
+Syntax highlighting uses [tree-sitter](https://github.com/tree-sitter/tree-sitter), [SwiftTreeSitter](https://github.com/ChimeHQ/SwiftTreeSitter) (BSD 3-Clause) and the tree-sitter grammars of each language and their highlight queries (MIT); CSS, JavaScript, Lua, Python and YAML are kept in `Sources/Grammars`. Their licences are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which the app also bundles; regenerate it with `scripts/generate-third-party-notices.py` after changing a dependency.
 
 The app icon's glyph (`art/icon/differ-glyph-source.png`) was generated with OpenAI GPT Image through Codex and composed in Apple's Icon Composer (`App/Differ/AppIcon.icon`).

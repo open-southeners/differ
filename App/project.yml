@@ -23,8 +23,13 @@ targets:
     platform: macOS
     sources:
       - path: Differ
+      # The licences of the open-source code built in (scripts/generate-third-party-notices.py).
+      - path: ../THIRD-PARTY-NOTICES.txt
+        buildPhase: resources
     dependencies:
       - package: DifferKit
+        product: DifferEngine
+        embed: true
       - target: CompareAction
       - target: PatchPreview
       # The `differ` command-line tool, in Contents/Helpers (Contents/MacOS would clash with `Differ`
@@ -114,7 +119,10 @@ targets:
       - path: Differ/Shared
       - path: Differ/TextDiff
     dependencies:
+      # The app embeds these frameworks; the extension loads the app's copies (see LD_RUNPATH_SEARCH_PATHS).
       - package: DifferKit
+        product: DifferEngine
+        embed: false
       - sdk: Quartz.framework
     info:
       path: PatchPreview/Info.plist
@@ -135,3 +143,5 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.unikia.differ.PatchPreview
         PRODUCT_NAME: PatchPreview
+        # Differ.app/Contents/PlugIns/PatchPreview.appex/Contents/MacOS → Differ.app/Contents/Frameworks
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks"

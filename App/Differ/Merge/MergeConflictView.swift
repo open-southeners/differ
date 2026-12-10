@@ -1,4 +1,5 @@
 import DifferKit
+import DifferSyntax
 import SwiftUI
 
 /// A conflict: both sides next to each other, the ways to resolve it, and the result once chosen.
@@ -15,9 +16,9 @@ struct MergeConflictView: View {
             header
             Divider()
             HStack(alignment: .top, spacing: 0) {
-                side(document.oursName, lines: chunk.ours, tint: MergeColors.ours, resolution: .ours)
+                side(document.oursName, lines: chunk.ours, spans: document.syntax.spans(chunk, .ours), tint: MergeColors.ours, resolution: .ours)
                 Divider()
-                side(document.theirsName, lines: chunk.theirs, tint: MergeColors.theirs, resolution: .theirs)
+                side(document.theirsName, lines: chunk.theirs, spans: document.syntax.spans(chunk, .theirs), tint: MergeColors.theirs, resolution: .theirs)
             }
             Divider()
             actions
@@ -32,7 +33,7 @@ struct MergeConflictView: View {
                         .foregroundStyle(MergeColors.result)
                         .padding(.horizontal, 10)
                         .padding(.top, 4)
-                    MergeLinesView(lines: lines, tint: MergeColors.result, emptyText: String(localized: "Lines removed"))
+                    MergeLinesView(lines: lines, spans: document.resultSpans(for: chunk), tint: MergeColors.result, emptyText: String(localized: "Lines removed"))
                 }
             }
         }
@@ -61,7 +62,7 @@ struct MergeConflictView: View {
         .padding(.vertical, 6)
     }
 
-    private func side(_ name: String, lines: [String], tint: Color, resolution: MergeResolution) -> some View {
+    private func side(_ name: String, lines: [String], spans: [[SyntaxSpan]], tint: Color, resolution: MergeResolution) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(name).font(.caption.weight(.semibold)).foregroundStyle(tint)
@@ -71,7 +72,7 @@ struct MergeConflictView: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
-            MergeLinesView(lines: lines, tint: tint, emptyText: String(localized: "Lines removed"))
+            MergeLinesView(lines: lines, spans: spans, tint: tint, emptyText: String(localized: "Lines removed"))
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }

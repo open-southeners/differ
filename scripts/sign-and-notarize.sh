@@ -37,8 +37,11 @@ sign() {
     "${path}"
 }
 
-# Inside out: the `differ` tool, the two extensions, then the app around them.
+# Inside out: the shared framework, the `differ` tool, the two extensions, then the app around them.
 # The tool has no Info.plist, so its identifier is given here.
+for framework in "${APP}"/Contents/Frameworks/*.framework; do
+  sign "" "${framework}"
+done
 sign "" "${APP}/Contents/Helpers/differ" --identifier com.unikia.differ.tool
 sign "${ROOT}/App/CompareAction/CompareAction.entitlements" "${APP}/Contents/PlugIns/CompareAction.appex"
 sign "${ROOT}/App/PatchPreview/PatchPreview.entitlements" "${APP}/Contents/PlugIns/PatchPreview.appex"

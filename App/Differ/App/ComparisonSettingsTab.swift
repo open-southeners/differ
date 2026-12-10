@@ -5,6 +5,7 @@ import SwiftUI
 struct ComparisonSettingsTab: View {
     @AppStorage(DiffPreferences.layoutKey) private var layout = DiffLayout.split
     @AppStorage(DiffPreferences.wrapKey) private var wrapLines = true
+    @AppStorage(DiffPreferences.syntaxHighlightingKey) private var syntaxHighlighting = true
     @AppStorage(DiffPreferences.ignoreWhitespaceKey) private var ignoreWhitespace = false
     @AppStorage(DiffPreferences.ignoreCaseKey) private var ignoreCase = false
     @AppStorage(DiffPreferences.contextLinesKey) private var contextLines = 3
@@ -18,6 +19,7 @@ struct ComparisonSettingsTab: View {
                     ForEach(DiffLayout.allCases) { Text($0.title).tag($0) }
                 }
                 Toggle("Wrap long lines", isOn: $wrapLines)
+                Toggle("Syntax highlighting", isOn: $syntaxHighlighting)
                 Toggle("Ignore whitespace", isOn: $ignoreWhitespace)
                 Toggle("Ignore case", isOn: $ignoreCase)
                 Picker("Context", selection: $contextLines) {

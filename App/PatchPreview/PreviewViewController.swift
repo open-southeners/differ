@@ -1,5 +1,6 @@
 import AppKit
 import DifferKit
+import DifferSyntax
 import QuickLookUI
 import SwiftUI
 
@@ -13,7 +14,11 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         let data = try Data(contentsOf: url)
         let text = TextDecoder.decode(data)?.text ?? ""
         let patch = try? UnifiedDiffParser.parse(text)
-        let hosting = NSHostingView(rootView: PatchPreviewView(patch: patch, rawText: text))
+        // Parsing each file's code for highlighting can take a moment on a big patch.
+        let rows = await Task.detached(priority: .userInitiated) {
+            patch?.files.map { DiffRows($0, syntax: DiffSyntax(file: $0)) } ?? []
+        }.value
+        let hosting = NSHostingView(rootView: PatchPreviewView(patch: patch, rows: rows, rawText: text))
         hosting.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(hosting)
         NSLayoutConstraint.activate([

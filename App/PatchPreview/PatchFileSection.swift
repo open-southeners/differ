@@ -4,10 +4,10 @@ import SwiftUI
 /// One file of a patch: its header, then its hunks.
 struct PatchFileSection: View {
     let file: FileDiff
+    let rows: DiffRows
     let layout: DiffLayout
 
     var body: some View {
-        let rows = DiffRows(file)
         VStack(alignment: .leading, spacing: 0) {
             Divider()
             TextDiffHeader(file: file)

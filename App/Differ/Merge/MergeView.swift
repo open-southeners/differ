@@ -7,6 +7,7 @@ struct MergeView: View {
     @State private var current: MergeChunk.ID?
     @Environment(\.dismiss) private var dismiss
     @State private var saveError: String?
+    @AppStorage(DiffPreferences.syntaxHighlightingKey) private var syntaxHighlighting = true
 
     init(request: ToolRequest) {
         _document = State(initialValue: MergeDocument(request: request))
@@ -17,6 +18,7 @@ struct MergeView: View {
             .navigationTitle(String(localized: "Merge \(document.fileName)"))
             .navigationSubtitle(String(localized: "\(document.oursName) ← \(document.theirsName) · \(document.filePath)"))
             .toolbar { toolbar }
+            .environment(\.syntaxHighlighting, syntaxHighlighting)
             .task { await document.load() }
             .alert("Couldn't Save", isPresented: Binding { saveError != nil } set: { if !$0 { saveError = nil } }) {
                 Button("OK") {}
@@ -55,9 +57,9 @@ struct MergeView: View {
     private func chunkView(_ chunk: MergeChunk) -> some View {
         switch chunk.kind {
         case .unchanged:
-            MergeUnchangedView(lines: chunk.base)
+            MergeUnchangedView(lines: chunk.base, spans: document.resultSpans(for: chunk))
         case .ours, .theirs, .both:
-            MergeAutoChunkView(chunk: chunk, oursName: document.oursName, theirsName: document.theirsName)
+            MergeAutoChunkView(chunk: chunk, spans: document.resultSpans(for: chunk), oursName: document.oursName, theirsName: document.theirsName)
         case .conflict:
             let conflicts = document.conflicts
             MergeConflictView(

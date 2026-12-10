@@ -8,6 +8,7 @@ struct ComparisonView: View {
 
     @AppStorage(DiffPreferences.layoutKey) private var layout = DiffLayout.split
     @AppStorage(DiffPreferences.wrapKey) private var wrapLines = true
+    @AppStorage(DiffPreferences.syntaxHighlightingKey) private var syntaxHighlighting = true
     @AppStorage(DiffPreferences.ignoreWhitespaceKey) private var ignoreWhitespace = false
     @AppStorage(DiffPreferences.ignoreCaseKey) private var ignoreCase = false
     @AppStorage(DiffPreferences.contextLinesKey) private var contextLines = 3
@@ -43,6 +44,7 @@ struct ComparisonView: View {
         }
         // In a repository comparison the revision menus name both sides, so the title only names the repository.
         .navigationTitle(repository?.name ?? comparison.title)
+        .environment(\.syntaxHighlighting, syntaxHighlighting)
         // Dropping two files or folders on a comparison replaces it with theirs.
         .dropDestination(for: URL.self) { urls, _ in
             guard urls.count >= 2 else { return false }
@@ -91,6 +93,7 @@ struct ComparisonView: View {
 
             Menu("Options", systemImage: "line.3.horizontal.decrease.circle") {
                 Toggle("Wrap Lines", isOn: $wrapLines)
+                Toggle("Syntax Highlighting", isOn: $syntaxHighlighting)
                 if comparison.folders != nil {
                     Toggle("Hide Unchanged Files", isOn: $hideUnchanged)
                 }

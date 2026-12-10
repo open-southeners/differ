@@ -1,4 +1,5 @@
 import DifferKit
+import DifferSyntax
 import Foundation
 
 /// Loads and diffs one item. Runs off the main actor.
@@ -9,12 +10,12 @@ enum DetailLoader {
             if file.isBinary {
                 return .binary(old: nil, new: nil, oldSize: nil, newSize: nil, identical: false)
             }
-            return .text(file, DiffRows(file))
+            return .text(file, DiffRows(file, syntax: DiffSyntax(file: file)))
 
         case let .texts(old, new, oldName, newName):
             var file = TextDiffer.fileDiff(old: old, new: new, oldPath: oldName, newPath: newName, options: options)
             file.status = file.hunks.isEmpty ? .unchanged : .modified
-            return .text(file, DiffRows(file))
+            return .text(file, DiffRows(file, syntax: DiffSyntax(file: file, oldText: old, newText: new)))
 
         case let .files(oldURL, newURL, oldName, newName):
             // Files from a git revision are written out on first read.
@@ -45,7 +46,9 @@ enum DetailLoader {
                     oldPath: oldURL.map { _ in oldName }, newPath: newURL.map { _ in newName },
                     options: options
                 )
-                return .text(file, DiffRows(file))
+                // The files' own names say the language; the names shown may be labels (`--left-name`).
+                let syntax = DiffSyntax(file: file, oldText: oldText, newText: newText, language: SyntaxLanguage(path: path))
+                return .text(file, DiffRows(file, syntax: syntax))
             }
         }
     }
