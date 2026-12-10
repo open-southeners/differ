@@ -125,7 +125,7 @@ Every push and pull request runs the tests and a Release build (GitHub Actions, 
 git tag -a 0.1.0 -m "First release" && git push origin 0.1.0
 ```
 
-The `Release` workflow signs the app with Developer ID, notarizes it, publishes `Differ-<version>.zip` on GitHub and announces it on the Telegram channel (not for prereleases such as `0.2.0-beta.1`). It needs the `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_PASSWORD` and `APPLE_TEAM_ID` secrets, plus `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` for the announcement. `scripts/sign-and-notarize.sh` does the signing and can run locally (`SKIP_NOTARIZE=1` to only sign).
+The `Release` workflow signs the app with Developer ID, notarizes it, publishes `Differ-<version>.zip` on GitHub and announces it on the Telegram channel (not for prereleases such as `0.2.0-beta.1`). It needs the `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_TEAM_ID` and `APPLE_NOTARY_KEY_BASE64` secrets and the `APPLE_NOTARY_KEY_ID` and `APPLE_NOTARY_ISSUER_ID` variables (an App Store Connect API key for notarization), plus `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` for the announcement. `scripts/sign-and-notarize.sh` does the signing and can run locally (`SKIP_NOTARIZE=1` to only sign).
 
 ## Architecture
 
